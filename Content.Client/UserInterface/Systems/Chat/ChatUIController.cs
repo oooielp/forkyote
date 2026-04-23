@@ -81,6 +81,7 @@ public sealed partial class ChatUIController : UIController
     public static readonly Dictionary<char, ChatSelectChannel> PrefixToChannel = new()
     {
         {SharedChatSystem.LocalPrefix, ChatSelectChannel.Local},
+        {SharedChatSystem.SingPrefix, ChatSelectChannel.Sing}, // Coyote
         {SharedChatSystem.WhisperPrefix, ChatSelectChannel.Whisper},
         {SharedChatSystem.ConsolePrefix, ChatSelectChannel.Console},
         {SharedChatSystem.LOOCPrefix, ChatSelectChannel.LOOC},
@@ -97,6 +98,7 @@ public sealed partial class ChatUIController : UIController
     public static readonly Dictionary<ChatSelectChannel, char> ChannelPrefixes = new()
     {
         {ChatSelectChannel.Local, SharedChatSystem.LocalPrefix},
+        {ChatSelectChannel.Sing, SharedChatSystem.SingPrefix}, // Coyote
         {ChatSelectChannel.Whisper, SharedChatSystem.WhisperPrefix},
         {ChatSelectChannel.Console, SharedChatSystem.ConsolePrefix},
         {ChatSelectChannel.LOOC, SharedChatSystem.LOOCPrefix},
@@ -214,6 +216,9 @@ public sealed partial class ChatUIController : UIController
 
         _input.SetInputCommand(ContentKeyFunctions.FocusWhisperChat,
             InputCmdHandler.FromDelegate(_ => FocusChannel(ChatSelectChannel.Whisper)));
+
+        _input.SetInputCommand(ContentKeyFunctions.FocusSingChat, // Coyote
+            InputCmdHandler.FromDelegate(_ => FocusChannel(ChatSelectChannel.Sing)));
 
         _input.SetInputCommand(ContentKeyFunctions.FocusLOOC,
             InputCmdHandler.FromDelegate(_ => FocusChannel(ChatSelectChannel.LOOC)));
@@ -549,6 +554,7 @@ public sealed partial class ChatUIController : UIController
             // can always hear local / radio / emote / notifications when in the game
             FilterableChannels |= ChatChannel.Local;
             FilterableChannels |= ChatChannel.Whisper;
+            FilterableChannels |= ChatChannel.Sing; // Coyote
             FilterableChannels |= ChatChannel.Radio;
             FilterableChannels |= ChatChannel.Emotes;
             FilterableChannels |= ChatChannel.Subtle; // Floofstation
@@ -560,6 +566,7 @@ public sealed partial class ChatUIController : UIController
             {
                 CanSendChannels |= ChatSelectChannel.Local;
                 CanSendChannels |= ChatSelectChannel.Whisper;
+                CanSendChannels |= ChatSelectChannel.Sing; // Coyote
                 CanSendChannels |= ChatSelectChannel.Radio;
                 CanSendChannels |= ChatSelectChannel.Emotes;
                 CanSendChannels |= ChatSelectChannel.Subtle; // Floofstation
@@ -843,7 +850,7 @@ public sealed partial class ChatUIController : UIController
     public void ProcessChatMessage(ChatMessage msg, bool speechBubble = true)
     {
         // color the name unless it's something like "the old man"
-        if ((msg.Channel == ChatChannel.Local || msg.Channel == ChatChannel.Whisper) && _chatNameColorsEnabled)
+        if ((msg.Channel == ChatChannel.Local || msg.Channel == ChatChannel.Whisper || msg.Channel == ChatChannel.Sing) && _chatNameColorsEnabled) // Coyote add || msg.Channel == ChatChannel.Sing
         {
             var grammar = _ent.GetComponentOrNull<GrammarComponent>(_ent.GetEntity(msg.SenderEntity));
             if (grammar != null && grammar.ProperNoun == true)
@@ -867,6 +874,7 @@ public sealed partial class ChatUIController : UIController
             // var isInteractEmote = msg.Channel == ChatChannel.Emotes && msg.Message.Contains(" at ", StringComparison.OrdinalIgnoreCase);
             var isAllowedChannel = msg.Channel is ChatChannel.Local
                 or ChatChannel.Whisper
+                or ChatChannel.Sing // Coyote
                 or ChatChannel.OOC
                 or ChatChannel.LOOC
                 or ChatChannel.Radio;
@@ -949,6 +957,10 @@ public sealed partial class ChatUIController : UIController
         switch (msg.Channel)
         {
             case ChatChannel.Local:
+                AddSpeechBubble(msg, SpeechBubble.SpeechType.Say);
+                break;
+
+            case ChatChannel.Sing: // Coyote
                 AddSpeechBubble(msg, SpeechBubble.SpeechType.Say);
                 break;
 

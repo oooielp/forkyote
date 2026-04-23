@@ -1,0 +1,2 @@
+chat-manager-entity-sing-wrap-message = [font size={$fontSize}][BubbleHeader][bold][Name][color={$chatColor}]{$entityName}[/color][/Name][/bold][/BubbleHeader] {$verb}, [font={$fontType}]"[BubbleContent]♫ [italic]{$message}[/italic] ♫[/BubbleContent]"[/font][/font]
+chat-manager-entity-sing-bold-wrap-message = [font size={$fontSize}][BubbleHeader][bold][Name][color={$chatColor}]{$entityName}[/color][/Name][/bold][/BubbleHeader] {$verb}, [font={$fontType}]"[BubbleContent]♫ [bold][italic]{$message}[/italic][/bold] ♫[/BubbleContent]"[/font][/font]

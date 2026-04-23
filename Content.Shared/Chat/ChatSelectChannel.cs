@@ -21,6 +21,12 @@
         /// </summary>
         Whisper = ChatChannel.Whisper,
 
+        /// <summary> // Coyote:
+        ///     Chat heard by players within earshot which gets
+        ///     surrounded by beamed eighth notes.
+        /// </summary>
+        Sing = ChatChannel.Sing,
+
         /// <summary>
         ///     Radio messages
         /// </summary>

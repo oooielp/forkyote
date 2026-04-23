@@ -353,6 +353,16 @@ public sealed partial class ChatSystem : SharedChatSystem
                     ignoreActionBlocker: ignoreActionBlocker,
                     chatColor: nameColorString);
                 break; // i chop them so my PRs look bigger >w<;
+            case InGameICChatType.Sing: // coyote, add sing chat type
+                SendEntitySing(
+                    source,
+                    message,
+                    range,
+                    nameOverride,
+                    hideLog: hideLog,
+                    ignoreActionBlocker: ignoreActionBlocker,
+                    chatColor: nameColorString);
+                break;
         }
     }
 
@@ -584,6 +594,109 @@ public sealed partial class ChatSystem : SharedChatSystem
         // and the above message, but the font is shrunken by like 20%
         // COYSTATION ADD - ensmallen messages that are occluded by walls but go thru em
         var wrappedMessageSmall = Loc.GetString(speech.Bold ? "chat-manager-entity-say-bold-wrap-message" : "chat-manager-entity-say-wrap-message",
+            ("entityName", name),
+            ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
+            ("fontType", speech.FontId),
+            ("fontSize", Convert.ToInt16(speech.FontSize * 0.7)), // CS: shrunken by 20%
+            ("message", FormattedMessage.EscapeText(message)),
+            ("chatColor", chatColorSemiTransparentActually)); // CS: makes the your name color right
+        // End CS
+
+        SendInVoiceRange(
+            ChatChannel.Local,
+            message,
+            wrappedMessage,
+            source,
+            range,
+            voiceRange: floatRange, // CS: shouts go further
+            blockedByOcclusion: !SayGoesThroughWalls, // CS: some things dont do thru walls
+            ensmallenedByOcclusion: SayEffectedByOcclusion, // CS: some things do get ensmallened by occlusion
+            occludedMessage: wrappedMessageSmall);
+
+        var ev = new EntitySpokeEvent(source, message, null, null);
+        RaiseLocalEvent(source, ev, true);
+
+        // To avoid logging any messages sent by entities that are not players, like vendors, cloning, etc.
+        // Also doesn't log if hideLog is true.
+        if (!HasComp<ActorComponent>(source) || hideLog)
+            return;
+
+        if (originalMessage == message)
+        {
+            if (name != Name(source))
+                _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Say from {ToPrettyString(source):user} as {name}: {originalMessage}.");
+            else
+                _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Say from {ToPrettyString(source):user}: {originalMessage}.");
+        }
+        else
+        {
+            if (name != Name(source))
+                _adminLogger.Add(LogType.Chat, LogImpact.Low,
+                    $"Say from {ToPrettyString(source):user} as {name}, original: {originalMessage}, transformed: {message}.");
+            else
+                _adminLogger.Add(LogType.Chat, LogImpact.Low,
+                    $"Say from {ToPrettyString(source):user}, original: {originalMessage}, transformed: {message}.");
+        }
+    }
+
+    // Coyote
+    private void SendEntitySing(
+        EntityUid source,
+        string originalMessage,
+        ChatTransmitRange range,
+        string? nameOverride,
+        bool hideLog = false,
+        bool ignoreActionBlocker = false,
+        string? chatColor = null
+        )
+    {
+        if (!_actionBlocker.CanSpeak(source) && !ignoreActionBlocker)
+            return;
+
+        var message = TransformSpeech(source, originalMessage);
+
+        if (message.Length == 0)
+            return;
+
+        var speech = GetSpeechVerb(source, message);
+
+        // get the entity's apparent name (if no override provided).
+        string name;
+        if (nameOverride != null)
+        {
+            name = nameOverride;
+        }
+        else
+        {
+            var nameEv = new TransformSpeakerNameEvent(source, Name(source));
+            RaiseLocalEvent(source, nameEv);
+            name = nameEv.VoiceName;
+            // Check for a speech verb override
+            if (nameEv.SpeechVerb != null && _prototypeManager.TryIndex(nameEv.SpeechVerb, out var proto))
+                speech = proto;
+        }
+
+        name = FormattedMessage.EscapeText(name);
+
+        // CS: shoults go fartur
+        float floatRange = VoiceRange;
+        if (speech.Bold)
+            floatRange = ShoutRange; // Shouts are louder, so they can be heard further away.
+        // End CS
+        var chatColorSemiTransparent = Color.FromHex(chatColor ?? Color.White.ToHex());
+        chatColorSemiTransparent.A = 0.5f; // CS: make the chat color semi-transparent, so it looks better
+        var chatColorSemiTransparentActually = chatColorSemiTransparent.ToHex(); // CS: make the chat color semi-transparent, so it looks better
+
+        var wrappedMessage = Loc.GetString(speech.Bold ? "chat-manager-entity-sing-bold-wrap-message" : "chat-manager-entity-sing-wrap-message",
+            ("entityName", name),
+            ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
+            ("fontType", speech.FontId),
+            ("fontSize", speech.FontSize),
+            ("message", FormattedMessage.EscapeText(message)),
+            ("chatColor", chatColor ?? Color.White.ToHex())); // CS: makes the your name color right
+        // and the above message, but the font is shrunken by like 20%
+        // COYSTATION ADD - ensmallen messages that are occluded by walls but go thru em
+        var wrappedMessageSmall = Loc.GetString(speech.Bold ? "chat-manager-entity-sing-bold-wrap-message" : "chat-manager-entity-sing-wrap-message",
             ("entityName", name),
             ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
             ("fontType", speech.FontId),
@@ -1367,7 +1480,8 @@ public enum InGameICChatType : byte
     Emote,
     Whisper,
     Subtle, // FloofStation
-    Telepathic //Nyano - Summary: adds telepathic as a type of message users can receive.
+    Telepathic, //Nyano - Summary: adds telepathic as a type of message users can receive.
+    Sing // Coyote
 }
 
 /// <summary>

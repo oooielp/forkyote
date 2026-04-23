@@ -101,9 +101,14 @@ namespace Content.Shared.Chat
         SubtleLOOC = 1 << 17,
 
         /// <summary>
-        ///     Channels considered to be IC.
+        ///     Coyote: Sing
         /// </summary>
-        IC = Local | Whisper | Radio | Dead | Emotes | Subtle | Damage | Visual | Telepathic | Notifications,
+        Sing = 1 << 18,
+
+        /// <summary>
+        ///     Channels considered to be IC. // Coyote: Add Sing
+        /// </summary>
+        IC = Local | Whisper | Radio | Dead | Emotes | Subtle | Damage | Visual | Telepathic | Notifications | Sing,
 
         AdminRelated = Admin | AdminAlert | AdminChat,
     }
